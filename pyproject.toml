@@ -1,0 +1,19 @@
+[project]
+name = "modul-6-deploy"
+version = "0.1.0"
+description = "percobaan  pertama"
+authors = [
+    {name = "Hafizh", email = "hafizhbukhori21@gmail.com"},
+]
+dependencies = ["streamlit>=1.68.0", "pandas>=3.1.2", "scikit-learn>=1.10.0", "joblib>=1.6.0"]
+requires-python = "==3.14.*"
+readme = "README.md"
+license = "MIT"
+
+[build-system]
+requires = ["pdm-backend"]
+build-backend = "pdm.backend"
+
+
+[tool.pdm]
+distribution = true
