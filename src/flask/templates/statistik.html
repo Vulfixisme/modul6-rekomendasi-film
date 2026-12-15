@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_bagian.html" import pilih_genre, grafik %}
+{% block isi %}
+<form method="get">
+  {{ pilih_genre(daftar_genre, genre) }}
+  <button type="submit">Terapkan</button>
+</form>
+<p class="redup">{{ total|ribuan }} film cocok dengan filter.</p>
+<div class="dua-kolom">
+  <section>
+    <h2>Jumlah film per genre</h2>
+    <p class="redup">Satu film bisa masuk ke beberapa genre.</p>
+    {{ grafik(per_genre) }}
+  </section>
+  <section>
+    <h2>Jumlah film per dekade</h2>
+    <p class="redup">Film tanpa keterangan tahun tidak dihitung.</p>
+    {{ grafik(per_dekade) }}
+  </section>
+</div>
+<h2>Film dengan rating tertinggi</h2>
+<p class="redup">Hanya film dengan minimal 50 penilai.</p>
+{% if terbaik %}
+<div class="gulir">
+  <table class="data">
+    <thead><tr><th>Judul</th><th>Tahun</th><th>Rating</th><th>Penilai</th></tr></thead>
+    <tbody>
+      {% for f in terbaik %}
+      <tr>
+        <td><a href="{{ url_for('beranda', judul=f.judul) }}">{{ f.judul }}</a></td>
+        <td>{{ f.tahun or '-' }}</td><td>{{ '%.2f'|format(f.rating) }}</td><td>{{ f.penilai }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Tidak ada film yang memenuhi syarat.</p>
+{% endif %}
+{% endblock %}

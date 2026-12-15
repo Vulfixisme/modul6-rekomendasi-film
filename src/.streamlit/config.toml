@@ -1,0 +1,11 @@
+# Tema bioskop untuk app.py
+[theme]
+base = "dark"
+primaryColor = "#f2b134"
+backgroundColor = "#1c1014"
+secondaryBackgroundColor = "#2b1a20"
+textColor = "#f6ece0"
+borderColor = "#4d343c"
+baseRadius = "6px"
+font = "Barlow:https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "'Big Shoulders Display':https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&display=swap, 'Arial Narrow', sans-serif"

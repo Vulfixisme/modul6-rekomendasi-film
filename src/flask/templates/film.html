@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_bagian.html" import pilih_genre %}
+{% block isi %}
+<form method="get">
+  <label class="lebar">Cari di daftar
+    <input type="text" name="cari" value="{{ cari }}" placeholder="Sebagian judul" maxlength="200">
+  </label>
+  {{ pilih_genre(daftar_genre, genre) }}
+  <button type="submit">Terapkan</button>
+</form>
+<p class="redup">{{ total|ribuan }} film. Klik judul untuk mencari film yang mirip.</p>
+<div class="gulir">
+  <table class="data">
+    <thead><tr><th>Judul</th><th>Tahun</th><th>Genre</th><th>Rating</th><th>Penilai</th></tr></thead>
+    <tbody>
+      {% for f in film %}
+      <tr>
+        <td><a href="{{ url_for('beranda', judul=f.judul) }}">{{ f.judul }}</a></td>
+        <td>{{ f.tahun or '-' }}</td><td>{{ f.genre }}</td>
+        <td>{{ '%.1f'|format(f.rating) }}</td><td>{{ f.penilai }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="pilihan halaman">
+  {% if halaman > 1 %}<a class="tombol" href="{{ url_for('daftar_film', cari=cari, genre=genre, halaman=halaman-1) }}">Sebelumnya</a>{% endif %}
+  <span>Halaman {{ halaman }} dari {{ total_halaman }}</span>
+  {% if halaman < total_halaman %}<a class="tombol" href="{{ url_for('daftar_film', cari=cari, genre=genre, halaman=halaman+1) }}">Berikutnya</a>{% endif %}
+</div>
+{% endblock %}

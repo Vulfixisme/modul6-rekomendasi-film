@@ -5,7 +5,7 @@ description = "percobaan  pertama"
 authors = [
     {name = "Hafizh", email = "hafizhbukhori21@gmail.com"},
 ]
-dependencies = ["streamlit>=1.68.0", "pandas>=3.1.2", "scikit-learn>=1.10.0", "joblib>=1.6.0"]
+dependencies = ["streamlit>=1.68.0", "pandas>=3.1.2", "scikit-learn>=1.10.0", "joblib>=1.6.0", "flask>=3.1.3"]
 requires-python = "==3.14.*"
 readme = "README.md"
 license = "MIT"

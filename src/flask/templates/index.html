@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_bagian.html" import keterangan, pilih_genre %}
+{% block isi %}
+<form method="get">
+  <label class="lebar">Masukkan judul film
+    <input type="text" name="judul" value="{{ judul }}" placeholder="Contoh: Toy Story" maxlength="200" required>
+  </label>
+  <label>Jumlah rekomendasi
+    <input type="number" name="jumlah" value="{{ jumlah }}" min="1" max="20">
+  </label>
+  {{ pilih_genre(daftar_genre, genre) }}
+  <label>Skor minimal
+    <input type="number" name="skor_min" value="{{ skor_min }}" min="0" max="1" step="any">
+  </label>
+  <button type="submit">Cari</button>
+</form>
+
+<p class="redup">Belum punya ide? Coba film populer atau pilih acak:</p>
+<div class="pilihan">
+  {% for p in populer %}<a class="tombol" href="{{ url_for('beranda', judul=p) }}">{{ p }}</a>{% endfor %}
+  <a class="tombol" href="{{ url_for('acak') }}">Film acak</a>
+</div>
+
+{% if dicari %}
+<h2>Film yang mirip dengan {{ dicari.judul }}</h2>
+<p class="redup">{{ keterangan(dicari) }}</p>
+{% endif %}
+
+{% if pesan %}
+<p class="peringatan" role="alert">{{ pesan }}</p>
+{% if saran %}
+<p>Mungkin maksud Anda:</p>
+<div class="pilihan">
+  {% for s in saran %}<a class="tombol" href="{{ url_for('beranda', judul=s, jumlah=jumlah, genre=genre, skor_min=skor_min) }}">{{ s }}</a>{% endfor %}
+</div>
+{% elif dicari %}
+<p class="redup">Coba hapus filter genre atau turunkan skor minimal.</p>
+{% endif %}
+{% endif %}
+
+{% for f in hasil %}
+<article class="kartu">
+  <div>
+    <h3>{{ loop.index }}. {{ f.judul }}</h3>
+    <p class="redup">{{ keterangan(f) }}</p>
+  </div>
+  <div>
+    Skor kemiripan: {{ '%.3f'|format(f.skor) }}
+    <div class="jalur"><div class="isi" style="width: {{ (f.skor * 100)|round(1) }}%"></div></div>
+  </div>
+  <a class="tombol" href="{{ url_for('beranda', judul=f.judul, jumlah=jumlah, genre=genre, skor_min=skor_min) }}">Cari yang mirip</a>
+</article>
+{% endfor %}
+{% endblock %}

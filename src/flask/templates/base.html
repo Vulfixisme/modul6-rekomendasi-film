@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Content-Based Movie Recommendation</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>Content-Based Movie Recommendation</h1>
+    <p class="redup">{{ jumlah_film|ribuan }} film · {{ daftar_genre|length }} genre · {{ jumlah_penilaian|ribuan }} penilaian penonton</p>
+    <nav>
+      {% for nama, teks in [('beranda', 'Rekomendasi'), ('daftar_film', 'Semua film'), ('statistik', 'Statistik')] %}
+      <a href="{{ url_for(nama) }}" {% if request.endpoint == nama %}aria-current="page"{% endif %}>{{ teks }}</a>
+      {% endfor %}
+    </nav>
+    {% block isi %}{% endblock %}
+  </main>
+</body>
+</html>

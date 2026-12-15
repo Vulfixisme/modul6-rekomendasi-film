@@ -9,6 +9,8 @@ from scipy.sparse import hstack
 from difflib import get_close_matches
 from pathlib import Path
 
+from poster import CSS, poster_html, skor_html
+
 st.set_page_config(page_title="Content-Based Movie Recommendation", layout="wide")
 
 def remove_year_from_title(title: str) -> str:
@@ -129,8 +131,9 @@ def recommend_movies(title, df, X, nn, norm_to_index, top_n=5, genre=None, skor_
 
 
 # Langkah 5: tampilan (UI)
-WARNA = "#2a78d6"
-WARNA_LABEL = "#7a7a7a"  # abu-abu yang terbaca di mode terang dan gelap
+WARNA = "#cf8f24"
+WARNA_LABEL = "#f6ece0"
+PER_BARIS = 5  # jumlah poster dalam satu baris
 
 
 def pilih_film(judul):
@@ -187,20 +190,86 @@ def grafik_batang(data, kategori, judul_kategori, mendatar):
     return (batang + label.encode(text="film:Q")).properties(height=480)
 
 
+def rak_film(daftar, awalan, dicari=None):
+    """Menampilkan poster berjajar. daftar berisi (indeks baris film, skor atau None)."""
+    for awal in range(0, len(daftar), PER_BARIS):
+        for kolom, (i, skor) in zip(st.columns(PER_BARIS), daftar[awal : awal + PER_BARIS]):
+            film = film_df.iloc[i]
+            with kolom:
+                st.html(poster_html(film))
+                if skor is not None:
+                    genre_sama = [g for g in film["genres"] if g in dicari["genres"]]
+                    st.html(skor_html(skor, genre_sama))
+                st.button(
+                    "Cari yang mirip",
+                    key=f"{awalan}_{film['movieId']}",
+                    on_click=pilih_film,
+                    args=(film["title"],),
+                    width="stretch",
+                )
+
+
 df, X, nn, norm_to_index = load_data_and_model()
 film_df = df.merge(load_info_film(), on="movieId", how="left")  # urutan baris sama dengan df
 daftar_genre = sorted(set(film_df["genres"].explode()) - {"(no genres listed)"})
 batas_tahun = (int(film_df["tahun"].min()), int(film_df["tahun"].max()))
 
+st.html(CSS)
+st.html('<div class="lampu"></div>')
 st.title("Content-Based Movie Recommendation")
-kolom = st.columns(3)
-kolom[0].metric("Film tersedia", f"{len(df):,}".replace(",", "."))
-kolom[1].metric("Genre", len(daftar_genre))
-kolom[2].metric("Penilaian penonton", f"{film_df['jumlah_rating'].sum():,}".replace(",", "."))
+jumlah_penilaian = f"{film_df['jumlah_rating'].sum():,}".replace(",", ".")
+jumlah_film = f"{len(df):,}".replace(",", ".")
+st.write(
+    f"Pilih satu film, lalu temukan yang mirip dari **{jumlah_film} film** yang tersedia, "
+    f"dalam {len(daftar_genre)} genre dan {jumlah_penilaian} penilaian penonton."
+)
 
 tab_rekomendasi, tab_statistik = st.tabs(["Rekomendasi", "Statistik film"])
 
 with tab_rekomendasi:
+    k1, k2, k3 = st.columns([5, 2, 2], vertical_alignment="bottom")
+    judul_input = k1.text_input("Masukkan judul film", placeholder="Contoh: Toy Story", key="judul")
+    jumlah = k2.number_input("Jumlah rekomendasi", min_value=1, max_value=20, value=5, step=1)
+    k3.button("Film acak", icon=":material/shuffle:", on_click=pilih_acak, width="stretch")
+
+    k1, k2 = st.columns(2)
+    genre_hasil = k1.multiselect("Hanya genre", daftar_genre, placeholder="Semua genre", key="genre_hasil")
+    skor_min = k2.slider("Skor kemiripan minimal", 0.0, 1.0, 0.0, 0.05)
+
+    if not judul_input.strip():
+        st.subheader("Paling banyak dinilai penonton")
+        populer = film_df.nlargest(PER_BARIS, "jumlah_rating").index
+        rak_film([(i, None) for i in populer], "populer")
+    else:
+        hasil, pesan, saran = recommend_movies(
+            judul_input, df, X, nn, norm_to_index, int(jumlah), genre_hasil, skor_min
+        )
+
+        # Film yang dicari
+        judul_ketemu = cari_judul(judul_input, norm_to_index)
+        dicari = None
+        if judul_ketemu is not None:
+            dicari = film_df.iloc[norm_to_index[judul_ketemu]]
+            with st.container(border=True):
+                k1, k2 = st.columns([1, 5], vertical_alignment="center", gap="medium")
+                k1.html(poster_html(dicari))
+                k2.caption("Film yang dicari")
+                k2.header(aman(dicari["title"]), anchor=False)
+                k2.write(keterangan(dicari))
+
+        if pesan:
+            st.warning(pesan)
+            if saran:
+                st.write("Mungkin maksud Anda:")
+                with st.container(horizontal=True):
+                    for s in saran:
+                        st.button(aman(s), key=f"saran_{s}", on_click=pilih_film, args=(s,))
+            elif dicari is not None:
+                st.caption("Coba kurangi filter genre atau turunkan skor minimal.")
+        else:
+            st.subheader(f"{len(hasil)} film yang paling mirip")
+            rak_film(hasil, "mirip", dicari)
+
     with st.expander("Lihat semua judul film"):
         k1, k2 = st.columns(2)
         genre_daftar = k1.multiselect("Genre", daftar_genre, placeholder="Semua genre", key="genre_daftar")
@@ -231,56 +300,6 @@ with tab_rekomendasi:
                 args=(terpilih,),
             )
 
-    k1, k2 = st.columns([3, 1])
-    judul_input = k1.text_input("Masukkan judul film", placeholder="Contoh: Toy Story", key="judul")
-    jumlah = k2.number_input("Jumlah rekomendasi", min_value=1, max_value=20, value=5, step=1)
-
-    k1, k2 = st.columns(2)
-    genre_hasil = k1.multiselect("Hanya genre", daftar_genre, placeholder="Semua genre", key="genre_hasil")
-    skor_min = k2.slider("Skor kemiripan minimal", 0.0, 1.0, 0.0, 0.05)
-
-    st.caption("Belum punya ide? Coba film populer atau pilih acak:")
-    with st.container(horizontal=True):
-        for populer in film_df.nlargest(5, "jumlah_rating")["title"]:
-            st.button(aman(populer), key=f"populer_{populer}", on_click=pilih_film, args=(populer,))
-        st.button("Film acak", icon=":material/shuffle:", on_click=pilih_acak)
-
-    if judul_input.strip():
-        hasil, pesan, saran = recommend_movies(
-            judul_input, df, X, nn, norm_to_index, int(jumlah), genre_hasil, skor_min
-        )
-
-        judul_ketemu = cari_judul(judul_input, norm_to_index)
-        if judul_ketemu is not None:
-            dicari = film_df.iloc[norm_to_index[judul_ketemu]]
-            st.subheader(f"Film yang mirip dengan {aman(dicari['title'])}")
-            st.caption(keterangan(dicari))
-
-        if pesan:
-            st.warning(pesan)
-            if saran:
-                st.write("Mungkin maksud Anda:")
-                with st.container(horizontal=True):
-                    for s in saran:
-                        st.button(aman(s), key=f"saran_{s}", on_click=pilih_film, args=(s,))
-            elif judul_ketemu is not None:
-                st.caption("Coba kurangi filter genre atau turunkan skor minimal.")
-
-        for no, (i, skor) in enumerate(hasil, start=1):
-            film = film_df.iloc[i]
-            with st.container(border=True):
-                k1, k2, k3 = st.columns([5, 3, 2], vertical_alignment="center")
-                k1.markdown(f"**{no}\\. {aman(film['title'])}**")
-                k1.caption(keterangan(film))
-                k2.progress(float(skor), text=f"Skor kemiripan: {skor:.3f}")
-                k3.button(
-                    "Cari yang mirip",
-                    key=f"mirip_{film['movieId']}",
-                    on_click=pilih_film,
-                    args=(film["title"],),
-                    width="stretch",
-                )
-
 with tab_statistik:
     k1, k2 = st.columns(2)
     genre_stat = k1.multiselect("Genre", daftar_genre, placeholder="Semua genre", key="genre_stat")
@@ -300,11 +319,11 @@ with tab_statistik:
         k1.caption("Satu film bisa masuk ke beberapa genre.")
         k1.altair_chart(grafik_batang(per_genre, "genre", "Genre", mendatar=True))
 
-        dekade = (data_stat["tahun"].dropna() // 10 * 10).astype(int).astype(str) + "-an"
+        dekade = (data_stat["tahun"].dropna() // 10 * 10).astype(int).astype(str)
         per_dekade = dekade.value_counts().sort_index()
         per_dekade = per_dekade.rename_axis("dekade").reset_index(name="film")
         k2.subheader("Jumlah film per dekade")
-        k2.caption("Film tanpa keterangan tahun tidak dihitung.")
+        k2.caption("1990 berarti 1990–1999. Film tanpa keterangan tahun tidak dihitung.")
         k2.altair_chart(grafik_batang(per_dekade, "dekade", "Dekade", mendatar=False))
 
         st.subheader("Film dengan rating tertinggi")

@@ -1,0 +1,24 @@
+{% macro keterangan(f) -%}
+{% if f.tahun %}{{ f.tahun }} · {% endif %}{{ f.genre }} · rating {{ '%.1f'|format(f.rating) }}/5 dari {{ f.penilai }} penilai
+{%- endmacro %}
+
+{% macro pilih_genre(daftar, terpilih) %}
+<label>Genre
+  <select name="genre">
+    <option value="">Semua genre</option>
+    {% for g in daftar %}<option {% if g == terpilih %}selected{% endif %}>{{ g }}</option>{% endfor %}
+  </select>
+</label>
+{% endmacro %}
+
+{% macro grafik(data) %}
+{% set terbesar = data|map(attribute=1)|max if data else 1 %}
+<table class="grafik">
+  {% for nama, n in data %}
+  <tr title="{{ nama }}: {{ n }} film">
+    <th scope="row">{{ nama }}</th>
+    <td><div class="baris"><span class="batang" style="width: {{ (n / terbesar * 85)|round(1) }}%"></span><span>{{ n|ribuan }}</span></div></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endmacro %}
